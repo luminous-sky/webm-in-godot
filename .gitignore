@@ -111,6 +111,7 @@ compile_commands.json
 
 # Build ignores
 build/
+install/
 bin/
 gen/
 
