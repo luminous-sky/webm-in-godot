@@ -4,8 +4,10 @@
 #include <string>
 #include <queue>
 #include <webm/callback.h>
+#include <cstdio>
 
 #include "decode_handler.hpp"
+#include "audio/audio_decode_handler.hpp"
 
 
 using std::string, std::uint64_t;
@@ -23,6 +25,7 @@ class ReadHandler : public Callback {
         TrackEntry audio_track{};
 
         DecodeHandler *decoder{nullptr};
+        AudioDecodeHandler *audioDecoder{nullptr};
 
 
         ReadHandler();
@@ -44,6 +47,7 @@ class ReadHandler : public Callback {
         // If the scale is 1,000,000 ns, then the timecode is in ms
         short cur_timecode{0};
         std::queue<short> next_timecodes{};
+        std::queue<short> next_timecodes_audio{};
 
         bool next_frame_video{false};
         bool next_frame_audio{false};
@@ -54,6 +58,8 @@ class ReadHandler : public Callback {
 
         bool blockDecoded{false};
         Status HandleBlockBegin(const Block &block);
+
+        FILE *test;
 };
 
 #endif

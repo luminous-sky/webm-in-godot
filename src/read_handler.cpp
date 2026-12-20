@@ -1,9 +1,12 @@
+#include <cstdio>
 #include <webm/callback.h>
 #include <webm/element.h>
 #include <webm/id.h>
 #include <webm/dom_types.h>
 #include <webm/status.h>
+#include <vector>
 
+#include "audio/audio_decode_handler_vorbis.hpp"
 #include "decode_handler_vpx.hpp"
 #include "read_handler.hpp"
 
@@ -11,9 +14,12 @@
 using namespace webm;
 
 
-ReadHandler::ReadHandler() {}
+ReadHandler::ReadHandler() {
+    test = fopen("test_ogg", "wb");
+}
 ReadHandler::~ReadHandler() {
     if (decoder != nullptr) delete decoder;
+    fclose(test);
 }
 
 
@@ -39,6 +45,13 @@ Status ReadHandler::OnTrackEntry(const ElementMetadata &metadata, const TrackEnt
     if (!audio_found && audioElement.is_present()) {
         audio_track = track_entry;
         audio_found = true;
+                
+        std::vector<unsigned char> audio_track_data = audio_track.codec_private.value();
+        if (audio_track.codec_id.value() == "A_VORBIS") {
+            audioDecoder = new AudioDecodeHandlerVorbis(
+                (unsigned char *) audio_track_data.data(), audio_track_data.size()
+            );
+        }
     }
 
     return Status(Status::kOkCompleted);
@@ -66,6 +79,7 @@ Status ReadHandler::HandleBlockBegin(const Block &block) {
     if (audio_found) {
         if (block.track_number == audio_track.track_number.value()) {
             next_frame_audio = true;
+            next_timecodes_audio.push(block.timecode);
             return Status(Status::kOkCompleted);
         }
     }
@@ -125,7 +139,36 @@ Status ReadHandler::OnFrame(const FrameMetadata &metadata, Reader *reader, uint6
     }
     
     if (next_frame_audio) {
+        // Read data
+        unsigned int bufLen = *bytes_remaining;
+        unsigned char *buf = new unsigned char[bufLen];
+        unsigned char *cur = buf;
+            
+        uint64_t dataRead = 0;
+        Status readerStatus;
+        do {
+            readerStatus = reader -> Read(*bytes_remaining, cur, &dataRead);
+            if (readerStatus.code == Status::kEndOfFile) {
+                delete[] buf;
+                frames_left = 0;
+                return Status(Status::kOkCompleted);
+            }
+
+            *bytes_remaining -= dataRead;
+            cur += dataRead;
+        } while (readerStatus.code == Status::kOkPartial);
+
+        // Write data
+        const unsigned char *data = buf;
+        if (audioDecoder) {
+            audioDecoder -> decodeFrame(data, bufLen, num_audio_frames, next_timecodes_audio.back());
+            fwrite(audioDecoder -> getPcmData(), audioDecoder -> getPcmDataLen(), 1, test);
+        }
+        delete[] buf;
+
         num_audio_frames++;
+        
+        return Status(Status::kOkCompleted);
     }
     
     return Skip(reader, bytes_remaining);

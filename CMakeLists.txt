@@ -9,6 +9,7 @@ target_sources(out
         src/main.cpp
         src/read_handler.cpp
         src/decode_handler_vpx.cpp
+        src/audio/audio_decode_handler_vorbis.cpp
 )
 target_include_directories(out
     PRIVATE thirdparty/include
@@ -17,7 +18,7 @@ target_link_directories(out
     PRIVATE thirdparty/lib
 )
 target_link_libraries(out
-    PRIVATE webm vpx
+    PRIVATE webm vpx vorbis ogg m
 )
 
 target_compile_options(out
