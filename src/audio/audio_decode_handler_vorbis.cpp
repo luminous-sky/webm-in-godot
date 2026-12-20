@@ -141,8 +141,7 @@ bool AudioDecodeHandlerVorbis::decodeFrame(const unsigned char *data, unsigned i
 
             for (int data_i = 0; data_i < samples; data_i++) {
                 // Use rounded values
-                double rawData = std::clamp((double) channel[data_i], -1.0, 1.0);
-                int val = (int) (32767.0*rawData + 0.5);
+                int val = 32767.0f * channel[data_i];
                 
                 // Prevent clipping (out-of-range data)
                 val = std::clamp(val, -32768, 32767);
@@ -165,7 +164,7 @@ bool AudioDecodeHandlerVorbis::decodeFrame(const unsigned char *data, unsigned i
         ogg_int16_t *dataPart = dataVec.at(i);
         unsigned int partialLen = dataLenVec.at(i);
 
-        memcpy(pcmDataPtr, dataPart, partialLen);
+        memcpy(pcmDataPtr, dataPart, partialLen*sizeof(short));
         pcmDataPtr += partialLen;
 
         delete[] dataPart;

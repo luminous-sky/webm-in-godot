@@ -162,7 +162,7 @@ Status ReadHandler::OnFrame(const FrameMetadata &metadata, Reader *reader, uint6
         const unsigned char *data = buf;
         if (audioDecoder) {
             audioDecoder -> decodeFrame(data, bufLen, num_audio_frames, next_timecodes_audio.back());
-            fwrite(audioDecoder -> getPcmData(), audioDecoder -> getPcmDataLen(), 1, test);
+            fwrite(audioDecoder -> getPcmData(), (audioDecoder -> getPcmDataLen()) * sizeof(short), 1, test);
         }
         delete[] buf;
 
