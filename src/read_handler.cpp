@@ -19,6 +19,7 @@ ReadHandler::ReadHandler() {
 }
 ReadHandler::~ReadHandler() {
     if (decoder != nullptr) delete decoder;
+    if (audioDecoder != nullptr) delete audioDecoder;
     fclose(test);
 }
 

@@ -101,6 +101,12 @@ AudioDecodeHandlerVorbis::~AudioDecodeHandlerVorbis() {
     ogg_stream_clear(&stream);
     vorbis_comment_clear(&comment);
     vorbis_info_clear(&info);
+
+    if (pcmData != nullptr) {
+        delete[] pcmData;
+        pcmData = nullptr;
+        pcmDataLen = 0;
+    }
 }
 
 
@@ -154,8 +160,11 @@ bool AudioDecodeHandlerVorbis::decodeFrame(const unsigned char *data, unsigned i
         vorbis_synthesis_read(&dsp_state, samples);
     }
 
+    // No data needed to be parsed
+    if (dataVecLen == 0) return true;
 
     // Concatenate data
+    if (pcmData != nullptr) delete[] pcmData;
     pcmData = new ogg_int16_t[dataVecLen];
     pcmDataLen = dataVecLen;
 

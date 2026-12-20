@@ -30,7 +30,7 @@ class AudioDecodeHandlerVorbis : public AudioDecodeHandler {
 
         char *buffer{nullptr};
 
-        ogg_int16_t *pcmData;
+        ogg_int16_t *pcmData{nullptr};
         unsigned int pcmDataLen;
 };
 
