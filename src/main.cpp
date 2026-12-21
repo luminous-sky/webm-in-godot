@@ -13,6 +13,8 @@
 #include <SDL3/SDL_audio.h>
 #include <SDL3/SDL_error.h>
 
+#include <SDL3_ttf/SDL_ttf.h>
+
 #include <webm/file_reader.h>
 #include <webm/status.h>
 #include <webm/webm_parser.h>
@@ -32,9 +34,9 @@ const int DEFAULT_HEIGHT = 720;
 
 int main(int argc, char **argv) {
     // Get file from arguments temporarily
-    if (argc != 2) {
+    if (argc < 2 || argc > 3) {
         cout << "Usage:\n";
-        cout << "\t./out\tvideo.webm\n";
+        cout << "\t./out\tvideo.webm\tshow_fps (optional)\n";
         return 0;
     }
 
@@ -81,6 +83,7 @@ int main(int argc, char **argv) {
     Status status{};
 
 
+    unsigned long lastTime = SDL_GetTicks();
     SDL_Surface *frame{nullptr};
     unsigned int width{0};
     unsigned int height{0};
@@ -88,6 +91,15 @@ int main(int argc, char **argv) {
     SDL_AudioStream *audioStream{nullptr};
 
     while (true) {
+        unsigned long curTime = SDL_GetTicks();
+        unsigned long deltaTime = curTime - lastTime;
+        lastTime = curTime;
+
+        if (deltaTime && argc >= 3) {
+            unsigned int fps = 1000 / deltaTime;
+            cout << fps << "\n";
+        }
+
         status = parser.Feed(&callback, &reader);
 
         // Exit early if the video cannot be decoded
