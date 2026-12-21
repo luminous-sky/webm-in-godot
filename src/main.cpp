@@ -130,9 +130,7 @@ int main(int argc, char **argv) {
                 memcpy(pixelRow, bufRow, 4*bufWidth);
             }
 
-            SDL_Surface *resized = SDL_ScaleSurface(frame, DEFAULT_WIDTH, DEFAULT_HEIGHT, SDL_SCALEMODE_LINEAR);
-            SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, resized);
-            SDL_DestroySurface(resized);
+            SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, frame);
 
             // Draw to screen
             SDL_RenderTexture(renderer, texture, NULL, NULL);
