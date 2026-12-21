@@ -6,15 +6,18 @@
 #include <cstdio>
 
 
-AudioDecodeHandlerOpus::AudioDecodeHandlerOpus() {
+AudioDecodeHandlerOpus::AudioDecodeHandlerOpus(unsigned int initSampleRate, unsigned int initChannels) {
     int error = 0;
 
-    decoder = opus_decoder_create(48000, 2, &error);
+    sampleRate = initSampleRate;
+    channels = initChannels;
+
+    decoder = opus_decoder_create(sampleRate, channels, &error);
     if (error) {
         printf("Error when creating OPUS decoder (%d)!\n", error);
     }
 
-    pcm = new opus_int16[FRAME_SIZE * 2 * sizeof(opus_int16)];
+    pcm = new opus_int16[FRAME_SIZE * channels * sizeof(opus_int16)];
 }
 
 
@@ -45,5 +48,5 @@ short *AudioDecodeHandlerOpus::getPcmData() {
 }
 
 unsigned int AudioDecodeHandlerOpus::getPcmDataLen() {
-    return pcmChannelSamples*2;
+    return pcmChannelSamples * channels;
 }

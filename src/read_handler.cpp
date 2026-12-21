@@ -48,13 +48,18 @@ Status ReadHandler::OnTrackEntry(const ElementMetadata &metadata, const TrackEnt
         audio_track = track_entry;
         audio_found = true;
                 
-        std::vector<unsigned char> audio_track_data = audio_track.codec_private.value();
         if (audio_track.codec_id.value() == "A_VORBIS") {
+            std::vector<unsigned char> audio_track_data = audio_track.codec_private.value();
             audioDecoder = new AudioDecodeHandlerVorbis(
                 (unsigned char *) audio_track_data.data(), audio_track_data.size()
             );
         } else if (audio_track.codec_id.value() == "A_OPUS") {
-            audioDecoder = new AudioDecodeHandlerOpus();
+            unsigned int sampleRate = (unsigned int) audioElement.value().sampling_frequency.value();
+            unsigned int channels = audioElement.value().channels.value();
+
+            audioDecoder = new AudioDecodeHandlerOpus(
+                sampleRate, channels
+            );
         }
     }
 
