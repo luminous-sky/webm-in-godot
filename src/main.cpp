@@ -1,16 +1,30 @@
 #include <iostream>
+#include <cstdio>
+#include <string>
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_render.h>
 #include <SDL3/SDL_events.h>
+#include <SDL3/SDL_pixels.h>
+#include <SDL3/SDL_surface.h>
+#include <SDL3/SDL_timer.h>
+#include <SDL3/SDL_video.h>
+
+#include <webm/file_reader.h>
+#include <webm/status.h>
+#include <webm/webm_parser.h>
+
+#include "read_handler.hpp"
+#include "decode_handler_vpx.hpp"
 
 
-using std::cout;
+using std::cout, std::string, std::ifstream;
+using namespace webm;
 
 
-const int DEFAULT_WIDTH = 480;
-const int DEFAULT_HEIGHT = 360;
+const int DEFAULT_WIDTH = 1280;
+const int DEFAULT_HEIGHT = 720;
 
 
 int main(int argc, char **argv) {
@@ -20,8 +34,6 @@ int main(int argc, char **argv) {
         cout << "\t./out\tvideo.webm\n";
         return 0;
     }
-
-    char *video = argv[1];
 
 
     if (!SDL_Init(SDL_INIT_VIDEO)) {
@@ -38,27 +50,97 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-    SDL_RenderClear(renderer);
-    SDL_RenderPresent(renderer);
 
-    
-    // Keep window open
-    bool exiting = false;
-    SDL_Event event{};
+    // Initialize file readers
+    char *videoName = argv[1];
+    FILE *video = fopen(videoName, "rb");
+    if (!video) {
+        cout << "Failed to open " << videoName << "\n";
+        return 1;
+    }
 
+    FileReader reader{video};
+    ReadHandler callback{};
+    WebmParser parser{};
+
+    int count = 0;
+    Status status{};
     while (true) {
+        status = parser.Feed(&callback, &reader);
+
+        // Exit early if the video cannot be decoded
+        if (count == 0) {
+            if (!callback.decoder || !(callback.decoder -> isInitialized)) {
+                cout << "Failed to decode the video's encoded data.\n";
+                break;
+            }
+
+            if (!callback.audioDecoder || !(callback.audioDecoder -> isInitialized)) {
+                cout << "Failed to decode the audio's encoded data.\n";
+                break;
+            }
+        }
+
+
+        if (callback.video_found) {
+            // Get frame
+            DecodeHandlerVpx *decoderVpx = (DecodeHandlerVpx *) callback.decoder;
+            decoderVpx -> dequeueNextFrame();
+
+            unsigned int bufSize = 0;
+            unsigned int bufWidth = 0;
+            unsigned int bufHeight = 0;
+            const unsigned char *buf = decoderVpx -> imgToRgbBuf(
+                decoderVpx -> getLastFrame(),
+                &bufSize, &bufWidth, &bufHeight
+            );
+
+            // Create surface
+            SDL_Surface *frame = SDL_CreateSurface(bufWidth, bufHeight, SDL_PIXELFORMAT_RGBA8888);
+            for (int y = 0; y < bufHeight; y++) {
+                const unsigned char *row = buf + y * 4*bufWidth;
+
+                for (int x = 0; x < bufWidth; x++) {
+                    const unsigned char *col = row + 4*x;
+                    SDL_WriteSurfacePixel(frame, x, y, col[0], col[1], col[2], col[3]);
+                }
+            }
+
+            SDL_Surface *resized = SDL_ScaleSurface(frame, DEFAULT_WIDTH, DEFAULT_HEIGHT, SDL_SCALEMODE_LINEAR);
+            SDL_DestroySurface(frame);
+
+            // Draw to screen
+            SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, resized);
+            SDL_RenderTexture(renderer, texture, NULL, NULL);
+            SDL_RenderPresent(renderer);
+            SDL_DestroyTexture(texture);
+
+            // Clean up
+            delete[] buf;
+            count++;
+        }
+
+        SDL_Delay(8);
+
+        // Keep window open
+        bool exiting = false;
+        SDL_Event event{};
+
         while (SDL_PollEvent(&event)) {
             switch (event.type) {
                 case SDL_EVENT_QUIT:
                     exiting = true;
                     break;
             }
-
-            if (exiting) break;
         }
 
         if (exiting) break;
+        if (!status.ok() || status.completed_ok()) break;
+    }
+
+    if (!status.ok()) {
+        cout << "Failed to parse file (" << status.code << ")\n";
+        return 1;
     }
 
 
