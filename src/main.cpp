@@ -50,6 +50,9 @@ int main(int argc, char **argv) {
         return 1;
     }
 
+    SDL_DisplayID displayId = SDL_GetDisplayForWindow(window);
+    const SDL_DisplayMode *displayMode = SDL_GetCurrentDisplayMode(displayId);
+
 
     // Initialize file readers
     char *videoName = argv[1];
@@ -67,8 +70,8 @@ int main(int argc, char **argv) {
     Status status{};
 
     SDL_Surface *frame{nullptr};
-    unsigned int width{0};
-    unsigned int height{0};
+    int width{0};
+    int height{0};
 
     while (true) {
         status = parser.Feed(&callback, &reader);
@@ -77,14 +80,30 @@ int main(int argc, char **argv) {
         if (count == 0) {
             if (callback.video_found) {
                 Video videoElement = callback.video_track.video.value();
-                width = videoElement.display_width.value();
-                height = videoElement.display_height.value();
+                unsigned int videoWidth = videoElement.display_width.value();
+                unsigned int videoHeight = videoElement.display_height.value();
 
-                frame = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBA32);
+                // Frame buffer
+                frame = SDL_CreateSurface(videoWidth, videoHeight, SDL_PIXELFORMAT_RGBA32);
                 if (!frame) {
                     cout << "Failed to create frame\n";
                     break;
                 }
+
+                // Find the largest dimensions which fit on the screen
+                int divisor = 1;
+                width = videoWidth;
+                height = videoHeight;
+    
+                while (width > displayMode -> w || width > displayMode -> h) {
+                    divisor++;
+                    width = videoWidth / divisor;
+                    height = videoHeight / divisor;
+                }
+    
+                // Update window
+                SDL_SetWindowSize(window, width, height);
+                SDL_SyncWindow(window);
             }
 
             if (!callback.decoder || !(callback.decoder -> isInitialized)) {
@@ -113,18 +132,13 @@ int main(int argc, char **argv) {
             );
 
             // Draw onto surface
-            if (bufWidth != width || bufHeight != height) {
-                cout << "Buffer dimensions differ from original dimensions\n";
-                break;
-            }
-
             unsigned char *pixels = (unsigned char *) frame -> pixels;
             if (!pixels) {
                 cout << "Failed to get pixels of SDL surface\n";
                 break;
             }
 
-            for (int y = 0; y < bufHeight; y++) {
+            for (unsigned int y = 0; y < bufHeight; y++) {
                 const unsigned char *bufRow = buf + (y * 4*bufWidth);
                 unsigned char *pixelRow = pixels + (y * (frame -> pitch));
                 memcpy(pixelRow, bufRow, 4*bufWidth);
@@ -141,8 +155,6 @@ int main(int argc, char **argv) {
             delete[] buf;
             count++;
         }
-
-        SDL_Delay(8);
 
         // Keep window open
         bool exiting = false;
