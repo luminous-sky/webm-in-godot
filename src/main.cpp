@@ -65,11 +65,28 @@ int main(int argc, char **argv) {
 
     int count = 0;
     Status status{};
+
+    SDL_Surface *frame{nullptr};
+    unsigned int width{0};
+    unsigned int height{0};
+
     while (true) {
         status = parser.Feed(&callback, &reader);
 
         // Exit early if the video cannot be decoded
         if (count == 0) {
+            if (callback.video_found) {
+                Video videoElement = callback.video_track.video.value();
+                width = videoElement.display_width.value();
+                height = videoElement.display_height.value();
+
+                frame = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBA32);
+                if (!frame) {
+                    cout << "Failed to create frame\n";
+                    break;
+                }
+            }
+
             if (!callback.decoder || !(callback.decoder -> isInitialized)) {
                 cout << "Failed to decode the video's encoded data.\n";
                 break;
@@ -82,7 +99,7 @@ int main(int argc, char **argv) {
         }
 
 
-        if (callback.video_found) {
+        if (frame) {
             // Get frame
             DecodeHandlerVpx *decoderVpx = (DecodeHandlerVpx *) callback.decoder;
             decoderVpx -> dequeueNextFrame();
@@ -95,22 +112,29 @@ int main(int argc, char **argv) {
                 &bufSize, &bufWidth, &bufHeight
             );
 
-            // Create surface
-            SDL_Surface *frame = SDL_CreateSurface(bufWidth, bufHeight, SDL_PIXELFORMAT_RGBA8888);
-            for (int y = 0; y < bufHeight; y++) {
-                const unsigned char *row = buf + y * 4*bufWidth;
+            // Draw onto surface
+            if (bufWidth != width || bufHeight != height) {
+                cout << "Buffer dimensions differ from original dimensions\n";
+                break;
+            }
 
-                for (int x = 0; x < bufWidth; x++) {
-                    const unsigned char *col = row + 4*x;
-                    SDL_WriteSurfacePixel(frame, x, y, col[0], col[1], col[2], col[3]);
-                }
+            unsigned char *pixels = (unsigned char *) frame -> pixels;
+            if (!pixels) {
+                cout << "Failed to get pixels of SDL surface\n";
+                break;
+            }
+
+            for (int y = 0; y < bufHeight; y++) {
+                const unsigned char *bufRow = buf + (y * 4*bufWidth);
+                unsigned char *pixelRow = pixels + (y * (frame -> pitch));
+                memcpy(pixelRow, bufRow, 4*bufWidth);
             }
 
             SDL_Surface *resized = SDL_ScaleSurface(frame, DEFAULT_WIDTH, DEFAULT_HEIGHT, SDL_SCALEMODE_LINEAR);
-            SDL_DestroySurface(frame);
+            SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, resized);
+            SDL_DestroySurface(resized);
 
             // Draw to screen
-            SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, resized);
             SDL_RenderTexture(renderer, texture, NULL, NULL);
             SDL_RenderPresent(renderer);
             SDL_DestroyTexture(texture);
@@ -142,6 +166,8 @@ int main(int argc, char **argv) {
         cout << "Failed to parse file (" << status.code << ")\n";
         return 1;
     }
+
+    SDL_DestroySurface(frame);
 
 
     SDL_DestroyRenderer(renderer);
