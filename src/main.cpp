@@ -10,11 +10,14 @@
 #include <SDL3/SDL_surface.h>
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_video.h>
+#include <SDL3/SDL_audio.h>
+#include <SDL3/SDL_error.h>
 
 #include <webm/file_reader.h>
 #include <webm/status.h>
 #include <webm/webm_parser.h>
 
+#include "audio/audio_decode_handler.hpp"
 #include "read_handler.hpp"
 #include "decode_handler_vpx.hpp"
 
@@ -36,7 +39,7 @@ int main(int argc, char **argv) {
     }
 
 
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
         cout << "Failed to initialize SDL\n";
         return 1;
     }
@@ -66,18 +69,22 @@ int main(int argc, char **argv) {
     ReadHandler callback{};
     WebmParser parser{};
 
-    int count = 0;
+    int videoFrames{0};
+    int audioFrames{0};
     Status status{};
 
+
     SDL_Surface *frame{nullptr};
-    int width{0};
-    int height{0};
+    unsigned int width{0};
+    unsigned int height{0};
+
+    SDL_AudioStream *audioStream{nullptr};
 
     while (true) {
         status = parser.Feed(&callback, &reader);
 
         // Exit early if the video cannot be decoded
-        if (count == 0) {
+        if (videoFrames == 0 && audioFrames == 0) {
             if (callback.video_found) {
                 Video videoElement = callback.video_track.video.value();
                 unsigned int videoWidth = videoElement.display_width.value();
@@ -111,14 +118,26 @@ int main(int argc, char **argv) {
                 break;
             }
 
+
+            if (callback.audio_found) {
+                Audio audioElement = callback.audio_track.audio.value();
+
+                SDL_AudioSpec audioSpec = {SDL_AUDIO_S16LE, (int) audioElement.channels.value(), (int) audioElement.sampling_frequency.value()};
+                audioStream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &audioSpec, NULL, NULL);
+                SDL_ResumeAudioStreamDevice(audioStream);
+                if (!audioStream) {
+                    cout << "Failed to open audio device\n";
+                }
+            }
+
             if (!callback.audioDecoder || !(callback.audioDecoder -> isInitialized)) {
-                cout << "Failed to decode the audio's encoded data.\n";
+                cout << "Failed to decode the audio's encoded data\n";
                 break;
             }
         }
 
 
-        if (frame) {
+        if (frame && videoFrames < callback.num_video_frames) {
             // Get frame
             DecodeHandlerVpx *decoderVpx = (DecodeHandlerVpx *) callback.decoder;
             decoderVpx -> dequeueNextFrame();
@@ -153,7 +172,18 @@ int main(int argc, char **argv) {
 
             // Clean up
             delete[] buf;
-            count++;
+            videoFrames++;
+        }
+
+        if (audioStream && audioFrames < callback.num_audio_frames) {
+            // Get PCM
+            AudioDecodeHandler *audioDecoder = callback.audioDecoder;
+
+            if (!SDL_PutAudioStreamData(audioStream, audioDecoder -> getPcmData(), audioDecoder -> getPcmDataLen() * sizeof(short))) {
+                cout << "Failed to output audio data\n";
+            }
+
+            audioFrames++;
         }
 
         // Keep window open
@@ -178,6 +208,7 @@ int main(int argc, char **argv) {
     }
 
     SDL_DestroySurface(frame);
+    SDL_DestroyAudioStream(audioStream);
 
 
     SDL_DestroyRenderer(renderer);

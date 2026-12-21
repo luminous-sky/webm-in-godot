@@ -145,6 +145,8 @@ Status ReadHandler::OnFrame(const FrameMetadata &metadata, Reader *reader, uint6
     }
     
     if (next_frame_audio) {
+        num_audio_frames++;
+
         // Read data
         unsigned int bufLen = *bytes_remaining;
         unsigned char *buf = new unsigned char[bufLen];
@@ -170,8 +172,6 @@ Status ReadHandler::OnFrame(const FrameMetadata &metadata, Reader *reader, uint6
             audioDecoder -> decodeFrame(data, bufLen, num_audio_frames, next_timecodes_audio.back());
         }
         delete[] buf;
-
-        num_audio_frames++;
         
         return Status(Status::kOkCompleted);
     }
