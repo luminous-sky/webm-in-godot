@@ -55,6 +55,8 @@ int main(int argc, char **argv) {
 
     SDL_DisplayID displayId = SDL_GetDisplayForWindow(window);
     const SDL_DisplayMode *displayMode = SDL_GetCurrentDisplayMode(displayId);
+    unsigned int displayWidth = displayMode -> w;
+    unsigned int displayHeight = displayMode -> h;
 
 
     // Initialize file readers
@@ -102,7 +104,7 @@ int main(int argc, char **argv) {
                 width = videoWidth;
                 height = videoHeight;
     
-                while (width > displayMode -> w || width > displayMode -> h) {
+                while (width > displayWidth || width > displayHeight) {
                     divisor++;
                     width = videoWidth / divisor;
                     height = videoHeight / divisor;
@@ -137,7 +139,7 @@ int main(int argc, char **argv) {
         }
 
 
-        if (frame && videoFrames < callback.num_video_frames) {
+        if (frame && videoFrames < (int) callback.num_video_frames) {
             // Get frame
             DecodeHandlerVpx *decoderVpx = (DecodeHandlerVpx *) callback.decoder;
             decoderVpx -> dequeueNextFrame();
@@ -175,7 +177,7 @@ int main(int argc, char **argv) {
             videoFrames++;
         }
 
-        if (audioStream && audioFrames < callback.num_audio_frames) {
+        if (audioStream && audioFrames < (int) callback.num_audio_frames) {
             // Get PCM
             AudioDecodeHandler *audioDecoder = callback.audioDecoder;
 

@@ -1,4 +1,3 @@
-#include <cstdio>
 #include <webm/callback.h>
 #include <webm/element.h>
 #include <webm/id.h>
