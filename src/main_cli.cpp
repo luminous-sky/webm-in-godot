@@ -9,6 +9,7 @@
 
 #include "read_handler.hpp"
 #include "decode_handler_vpx.hpp"
+#include "audio/audio_decode_handler.hpp"
 
 
 using std::cout, std::string, std::ifstream;
@@ -18,8 +19,8 @@ using namespace webm;
 int main(int argc, char **argv) {
     cout << "Hello, world!\n";
 
-    if (argc < 2 || argc > 3) {
-        cout << "Usage:\n\t./out\tvideo_file\tyuv_images_file (optional)\n";
+    if (argc < 2 || argc > 4) {
+        cout << "Usage:\n\t./out\tvideo_file\tyuv_images_file (optional)\tpcm_audio_file (optional)\n";
         return 0;
     }
 
@@ -31,13 +32,25 @@ int main(int argc, char **argv) {
     }
 
     FILE *yuvImages = nullptr;
-    if (argc == 3) {
+    if (argc >= 3) {
         yuvImages = fopen(argv[2], "wb");
 
         if (!yuvImages) {
             fclose(video);
 
             cout << "Failed to open " << argv[2] << ".\n";
+            return 1;
+        }
+    }
+
+    FILE *pcmAudio = nullptr;
+    if (argc >= 4) {
+        pcmAudio = fopen(argv[3], "wb");
+
+        if (!pcmAudio) {
+            fclose(pcmAudio);
+
+            cout << "Failed to open " << argv[3] << ".\n";
             return 1;
         }
     }
@@ -59,6 +72,13 @@ int main(int argc, char **argv) {
             }
         }
 
+        if (pcmAudio && count == 0) {
+            if (!callback.audioDecoder || !(callback.audioDecoder -> isInitialized)) {
+                cout << "Failed to decode the audio's encoded data.\n";
+                count++;
+            }
+        }
+
         // Save first 64 frames
         if (yuvImages && count < 64 && callback.decoder && callback.decoder -> isInitialized) {
             DecodeHandlerVpx *decoderVpx = (DecodeHandlerVpx *) callback.decoder;
@@ -70,6 +90,12 @@ int main(int argc, char **argv) {
             delete[] buf;
 
             count++;
+        }
+
+        // Save all audio
+        if (pcmAudio && callback.audioDecoder && callback.audioDecoder -> isInitialized) {
+            AudioDecodeHandler *audioDecoder = callback.audioDecoder;
+            fwrite(audioDecoder -> getPcmData(), audioDecoder -> getPcmDataLen(), 1, pcmAudio);
         }
     } while (status.ok() && !status.completed_ok());
 
@@ -100,6 +126,10 @@ int main(int argc, char **argv) {
 
     cout << "Number of Video Frames: " << callback.num_video_frames << "\n";
     cout << "Number of Audio Frames: " << callback.num_audio_frames << "\n";
+
+
+    if (yuvImages) fclose(yuvImages);
+    if (pcmAudio) fclose(pcmAudio);
 
     return 0;
 }

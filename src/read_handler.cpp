@@ -15,13 +15,10 @@
 using namespace webm;
 
 
-ReadHandler::ReadHandler() {
-    test = fopen("test_ogg", "wb");
-}
+ReadHandler::ReadHandler() {}
 ReadHandler::~ReadHandler() {
     if (decoder != nullptr) delete decoder;
     if (audioDecoder != nullptr) delete audioDecoder;
-    fclose(test);
 }
 
 
@@ -171,7 +168,6 @@ Status ReadHandler::OnFrame(const FrameMetadata &metadata, Reader *reader, uint6
         const unsigned char *data = buf;
         if (audioDecoder) {
             audioDecoder -> decodeFrame(data, bufLen, num_audio_frames, next_timecodes_audio.back());
-            fwrite(audioDecoder -> getPcmData(), (audioDecoder -> getPcmDataLen()) * sizeof(short), 1, test);
         }
         delete[] buf;
 

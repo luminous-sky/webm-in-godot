@@ -91,6 +91,8 @@ AudioDecodeHandlerVorbis::AudioDecodeHandlerVorbis(unsigned char *initData, unsi
     // Init decoder
     vorbis_synthesis_init(&dsp_state, &info);
     vorbis_block_init(&dsp_state, &block);
+
+    isInitialized = true;
 }
 
 

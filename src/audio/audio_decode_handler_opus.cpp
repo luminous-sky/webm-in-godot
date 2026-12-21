@@ -18,6 +18,8 @@ AudioDecodeHandlerOpus::AudioDecodeHandlerOpus(unsigned int initSampleRate, unsi
     }
 
     pcm = new opus_int16[FRAME_SIZE * channels * sizeof(opus_int16)];
+
+    isInitialized = true;
 }
 
 

@@ -4,7 +4,6 @@
 #include <string>
 #include <queue>
 #include <webm/callback.h>
-#include <cstdio>
 
 #include "decode_handler.hpp"
 #include "audio/audio_decode_handler.hpp"
@@ -58,8 +57,6 @@ class ReadHandler : public Callback {
 
         bool blockDecoded{false};
         Status HandleBlockBegin(const Block &block);
-
-        FILE *test;
 };
 
 #endif
