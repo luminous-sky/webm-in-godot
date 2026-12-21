@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "audio/audio_decode_handler_vorbis.hpp"
+#include "audio/audio_decode_handler_opus.hpp"
 #include "decode_handler_vpx.hpp"
 #include "read_handler.hpp"
 
@@ -52,6 +53,8 @@ Status ReadHandler::OnTrackEntry(const ElementMetadata &metadata, const TrackEnt
             audioDecoder = new AudioDecodeHandlerVorbis(
                 (unsigned char *) audio_track_data.data(), audio_track_data.size()
             );
+        } else if (audio_track.codec_id.value() == "A_OPUS") {
+            audioDecoder = new AudioDecodeHandlerOpus();
         }
     }
 
