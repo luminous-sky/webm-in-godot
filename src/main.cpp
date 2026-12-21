@@ -41,6 +41,7 @@ int main(int argc, char **argv) {
 
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
         cout << "Failed to initialize SDL\n";
+        cout << "Error: " << SDL_GetError() << "\n";
         return 1;
     }
 
@@ -50,6 +51,7 @@ int main(int argc, char **argv) {
     SDL_CreateWindowAndRenderer("WEBM Decoder", DEFAULT_WIDTH, DEFAULT_HEIGHT, 0, &window, &renderer);
     if (!window || !renderer) {
         cout << "Failed to create SDL window and renderer\n";
+        cout << "Error: " << SDL_GetError() << "\n";
         return 1;
     }
 
@@ -64,6 +66,9 @@ int main(int argc, char **argv) {
     FILE *video = fopen(videoName, "rb");
     if (!video) {
         cout << "Failed to open " << videoName << "\n";
+
+        SDL_DestroyWindow(window);
+        SDL_DestroyRenderer(renderer);
         return 1;
     }
 
@@ -96,6 +101,7 @@ int main(int argc, char **argv) {
                 frame = SDL_CreateSurface(videoWidth, videoHeight, SDL_PIXELFORMAT_RGBA32);
                 if (!frame) {
                     cout << "Failed to create frame\n";
+                    cout << "Error: " << SDL_GetError() << "\n";
                     break;
                 }
 
@@ -117,6 +123,9 @@ int main(int argc, char **argv) {
 
             if (!callback.decoder || !(callback.decoder -> isInitialized)) {
                 cout << "Failed to decode the video's encoded data.\n";
+                if (callback.video_track.codec_id.is_present()) {
+                    cout << "Perhaps the video is in an unsupported codec (" << callback.video_track.codec_id.value() << ")?\n";
+                }
                 break;
             }
 
@@ -129,11 +138,15 @@ int main(int argc, char **argv) {
                 SDL_ResumeAudioStreamDevice(audioStream);
                 if (!audioStream) {
                     cout << "Failed to open audio device\n";
+                    cout << "Error: " << SDL_GetError() << "\n";
                 }
             }
 
             if (!callback.audioDecoder || !(callback.audioDecoder -> isInitialized)) {
                 cout << "Failed to decode the audio's encoded data\n";
+                if (callback.audio_track.codec_id.is_present()) {
+                    cout << "Perhaps the video is in an unsupported codec (" << callback.audio_track.codec_id.value() << ")?\n";
+                }
                 break;
             }
         }
@@ -156,6 +169,7 @@ int main(int argc, char **argv) {
             unsigned char *pixels = (unsigned char *) frame -> pixels;
             if (!pixels) {
                 cout << "Failed to get pixels of SDL surface\n";
+                cout << "Error: " << SDL_GetError() << "\n";
                 break;
             }
 
@@ -183,6 +197,7 @@ int main(int argc, char **argv) {
 
             if (!SDL_PutAudioStreamData(audioStream, audioDecoder -> getPcmData(), audioDecoder -> getPcmDataLen() * sizeof(short))) {
                 cout << "Failed to output audio data\n";
+                cout << "Error: " << SDL_GetError() << "\n";
             }
 
             audioFrames++;
@@ -206,7 +221,6 @@ int main(int argc, char **argv) {
 
     if (!status.ok()) {
         cout << "Failed to parse file (" << status.code << ")\n";
-        return 1;
     }
 
     SDL_DestroySurface(frame);
