@@ -23,11 +23,14 @@ class DecodeHandlerVpx : public DecodeHandler {
 
         const unsigned char *imgToYuvBuf(const vpx_image_t *img, unsigned int *bufSize);
         const unsigned char *imgToRgbBuf(const vpx_image_t *img, unsigned int *bufSize, unsigned int *bufWidth, unsigned int *bufHeight);
+        void initYuvToRgbLookup();
     private:
         vpx_codec_ctx_t context{};
         vpx_codec_iface_t *interface{};
 
         vpx_image_t *lastImage{};
+
+        unsigned int ***yuvToRgbLut{nullptr};
 };
 
 #endif

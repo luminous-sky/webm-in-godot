@@ -146,6 +146,11 @@ int main(int argc, char **argv) {
                     cout << "Perhaps the video is in an unsupported codec (" << callback.video_track.codec_id.value() << ")?\n";
                 }
                 break;
+            } else {
+                cout << "Initializing YUV to RGB lookup table...\n";
+                
+                DecodeHandlerVpx *decoderVpx = (DecodeHandlerVpx *) callback.decoder;
+                decoderVpx -> initYuvToRgbLookup();
             }
 
 

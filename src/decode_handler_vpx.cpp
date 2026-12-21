@@ -27,6 +27,20 @@ DecodeHandlerVpx::DecodeHandlerVpx(VPX_CODEC codec) {
 
 DecodeHandlerVpx::~DecodeHandlerVpx() {
     vpx_codec_destroy(&context);
+
+    if (yuvToRgbLut) {
+        for (int y = 0; y < 256; y++) {
+            unsigned int **yRow = yuvToRgbLut[y];
+
+            for (int u = 0; u < 256; u++) {
+                delete[] yRow[u];
+            }
+
+            delete[] yRow;
+        }
+
+        delete[] yuvToRgbLut;
+    }
 }
 
 
@@ -142,6 +156,32 @@ constexpr void yuvToRgb(int y, int u, int v, int *r, int *g, int *b) {
     *b = (unsigned char) std::clamp(b_f, 0.0, 255.0);
 }
 
+// Initializes an optional lookup table for converting YUV values to RGB
+void DecodeHandlerVpx::initYuvToRgbLookup() {
+    yuvToRgbLut = new unsigned int **[256];
+
+    for (int y = 0; y < 256; y++) {
+        unsigned int **yRow = new unsigned int *[256];
+        yuvToRgbLut[y] = yRow;
+
+        for (int u = 0; u < 256; u++) {
+            unsigned int *uRow = new unsigned int[256];
+            yRow[u] = uRow;
+
+            for (int v = 0; v < 256; v++) {
+                int r{0};
+                int g{0};
+                int b{0};
+
+                yuvToRgb(y, u, v, &r, &g, &b);
+
+                unsigned int data = (0xFF << 24) | (b << 16) | (g << 8) | r;
+                uRow[v] = data;
+            }
+        }
+    }
+}
+
 // Returns a buffer containing the image's RGB data
 // This buffer needs to be deleted manually by the caller using delete[]
 const unsigned char *DecodeHandlerVpx::imgToRgbBuf(const vpx_image_t *img, unsigned int *bufSize, unsigned int *bufWidth, unsigned int *bufHeight) {
@@ -174,17 +214,22 @@ const unsigned char *DecodeHandlerVpx::imgToRgbBuf(const vpx_image_t *img, unsig
             int u = uPlane[(imgY >> 1) * uStride + (imgX >> 1)];
             int v = vPlane[(imgY >> 1) * vStride + (imgX >> 1)];
 
-            int r{};
-            int g{};
-            int b{};
-
-            yuvToRgb(y, u, v, &r, &g, &b);
-            unsigned char a = 255;
-
-            cur[0] = r;
-            cur[1] = g;
-            cur[2] = b;
-            cur[3] = a;
+            if (yuvToRgbLut) {
+                unsigned int *ptr = (unsigned int *) cur;
+                *ptr = yuvToRgbLut[y][u][v];
+            } else {
+                int r{};
+                int g{};
+                int b{};
+    
+                yuvToRgb(y, u, v, &r, &g, &b);
+                unsigned char a = 255;
+    
+                cur[0] = r;
+                cur[1] = g;
+                cur[2] = b;
+                cur[3] = a;
+            }
 
             cur += 4;
         }
