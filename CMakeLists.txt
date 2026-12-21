@@ -19,7 +19,7 @@ target_link_directories(out
     PRIVATE thirdparty/lib
 )
 target_link_libraries(out
-    PRIVATE webm vpx opus vorbis ogg m SDL3
+    PRIVATE webm vpx opus vorbis ogg m SDL3 SDL3_ttf
 )
 
 target_compile_options(out
