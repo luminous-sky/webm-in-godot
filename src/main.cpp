@@ -102,10 +102,20 @@ int main(int argc, char **argv) {
 
     SDL_AudioStream *audioStream{nullptr};
 
+    // Counter to keep timecode sync
+    short timeCounter{0};
+
     while (true) {
         unsigned long curTime = SDL_GetTicks();
         unsigned long deltaTime = curTime - lastTime;
         lastTime = curTime;
+
+        // Wait until the timing is synced
+        timeCounter += deltaTime;
+        if (timeCounter < callback.getCurTimecode()) continue;
+        timeCounter = callback.getCurTimecode();
+        callback.getNextTimecode();
+
 
         status = parser.Feed(&callback, &reader);
 
@@ -151,6 +161,9 @@ int main(int argc, char **argv) {
                 
                 DecodeHandlerVpx *decoderVpx = (DecodeHandlerVpx *) callback.decoder;
                 decoderVpx -> initYuvToRgbLookup();
+
+                // Fix time delay from initializing lookup table
+                lastTime = SDL_GetTicks();
             }
 
 
