@@ -13,8 +13,6 @@
 #include <SDL3/SDL_audio.h>
 #include <SDL3/SDL_error.h>
 
-#include <SDL3_ttf/SDL_ttf.h>
-
 #include <webm/file_reader.h>
 #include <webm/status.h>
 #include <webm/webm_parser.h>
@@ -87,18 +85,6 @@ int main(int argc, char **argv) {
     SDL_Surface *frame{nullptr};
     unsigned int width{0};
     unsigned int height{0};
-
-    TTF_TextEngine *textEngine{nullptr};
-    TTF_Font *font{nullptr};
-    if (argc >= 3) {
-        TTF_Init();
-
-        textEngine = TTF_CreateRendererTextEngine(renderer);
-        font = TTF_OpenFont("thirdparty/font/font.ttf", 24);
-        if (!font) {
-            cout << "Failed to open font\n";
-        }
-    }
 
     SDL_AudioStream *audioStream{nullptr};
 
@@ -234,18 +220,7 @@ int main(int argc, char **argv) {
                 unsigned int fps = 1000 / fpsDeltaTime;
                 lastTimeCounter = timeCounter;
 
-                cout << fps << "\n";
-
-                string fpsStr{};
-                do {
-                    fpsStr.insert(0, 1, (char) (fps % 10) + '0');
-                    fps /= 10;
-                } while (fps);
-
-                TTF_Text *text = TTF_CreateText(textEngine, font, fpsStr.c_str(), fpsStr.length());
-                TTF_SetTextColor(text, 0, 0, 0, 255);
-                TTF_DrawRendererText(text, 5, 5);
-                TTF_DestroyText(text);
+                cout << "FPS: " << fps << "\n";
             }
 
             SDL_RenderPresent(renderer);
@@ -288,12 +263,6 @@ int main(int argc, char **argv) {
         cout << "Failed to parse file (" << status.code << ")\n";
     }
 
-
-    if (textEngine) {
-        TTF_DestroyRendererTextEngine(textEngine);
-        TTF_CloseFont(font);
-        TTF_Quit();
-    }
 
     SDL_DestroySurface(frame);
     SDL_DestroyAudioStream(audioStream);
