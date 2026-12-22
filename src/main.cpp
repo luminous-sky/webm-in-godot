@@ -103,6 +103,7 @@ int main(int argc, char **argv) {
     SDL_AudioStream *audioStream{nullptr};
 
     // Counter to keep timecode sync
+    short lastTimeCounter{0};
     short timeCounter{0};
 
     while (true) {
@@ -221,17 +222,26 @@ int main(int argc, char **argv) {
             // Draw to screen
             SDL_RenderTexture(renderer, texture, NULL, NULL);
 
+
+            // Use the time counter if the framerate is limited, otherwise use deltatime
+            unsigned int fpsDeltaTime = timeCounter - lastTimeCounter;
+            if (fpsDeltaTime == 0) {
+                fpsDeltaTime = deltaTime;
+            }
+
             // FPS counter
-            if (deltaTime && argc >= 3) {
-                unsigned int fps = 1000 / deltaTime;
+            if (fpsDeltaTime > 0 && argc >= 3) {
+                unsigned int fps = 1000 / fpsDeltaTime;
+                lastTimeCounter = timeCounter;
+
                 cout << fps << "\n";
 
                 string fpsStr{};
                 do {
-                    fpsStr.push_back((char) (fps % 10) + '0');
+                    fpsStr.insert(0, 1, (char) (fps % 10) + '0');
                     fps /= 10;
                 } while (fps);
-            
+
                 TTF_Text *text = TTF_CreateText(textEngine, font, fpsStr.c_str(), fpsStr.length());
                 TTF_SetTextColor(text, 0, 0, 0, 255);
                 TTF_DrawRendererText(text, 5, 5);
