@@ -11,6 +11,7 @@ This is done through Godot's GDExtension system and the [godot-cpp](https://gith
 **NOTE:** This project is currently a work-in-progress with only basic playback features implemented while other features, like seeking, are not implemented.
 
 ![Godot Demo](./screenshots/godot_demo.png)
+![SDL Decoder Demo](./screenshots/standalone_decoder_sdl.png)
 
 ![Decoder Output](./screenshots/output_demo.png)
 ![Video Demo](./screenshots/video_demo.png)
