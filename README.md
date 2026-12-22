@@ -1,10 +1,12 @@
 # webm-in-godot
 
-> **NOTE:** To see the **fixes** done on the original build of the project, check the [patches branch](https://github.com/luminous-sky/webm-in-godot/tree/patches) of this repository.
+> **NOTE:** The changes to the project to be reviewed for **week 9** are for the **standalone decoder**.\
+> The most recent update to this project was adding audio support to the decoding process.\
+> These changes were added to an SDL testing frontend for the standalone decoder but have **not been ported to the GDExtension** yet.
 
 A program aiming to add additional webm video support to Godot to support more common video formats as Godot only currently supports the OGG Theora codec which some programs are unable to export to.
 
-This is done through Godot's GDExtension system and the [godot-cpp](https://github.com/godotengine/godot-cpp/tree/godot-4.2.2-stable) bindings to provide an easier interface for the [libwebm](https://github.com/webmproject/libwebm) and [libvpx](https://github.com/webmproject/libvpx) libraries.
+This is done through Godot's GDExtension system and the [godot-cpp](https://github.com/godotengine/godot-cpp/tree/godot-4.2.2-stable) bindings to provide an easier interface for the [libwebm](https://github.com/webmproject/libwebm), [libvpx](https://github.com/webmproject/libvpx), [vorbis](https://github.com/xiph/vorbis), and [opus](https://github.com/xiph/opus) libraries.
 
 **NOTE:** This project is currently a work-in-progress with only basic playback features implemented while other features, like seeking, are not implemented.
 
@@ -35,14 +37,31 @@ Finally, run the created scene to see the video play in Godot.
 
 ### Standalone decoder
 
-Currently, the standalone decoder must be ran from the **command line** and supports two input formats:
+Currently, the standalone decoder comes in two formats:
+
+- A desktop variant with an SDL front-end
+- A console variant which can decode to a file
+
+Currently, both variants must be ran from the **command line**.
+
+The **desktop variant** supports two input formats:
 
 - An input WEBM file (`./out video.webm`)
-- An input WEBM file and an output file for the first 64 raw decoded images (`./out video.webm output_images`)
+- An input WEBM file with an FPS counter (`./out video.webm show_fps`)
+
+If `show_fps` is specified, then the current framerate of the decoded video is printed out to the console.
+
+After running the program, the specified video will start decoding and playing in a new window. Once the video ends, the window will be closed automatically.
+
+The **console variant** supports three input formats:
+
+- An input WEBM file (`./out_cli video.webm`)
+- An input WEBM file and an output video file (first 64 raw decoded images) (`./out_cli video.webm output_images`)
+- An input WEBM file, an output video file (first 64 raw decoded images), and an output audio file (`./out_cli video.webm output_images output_audio`)
 
 After the decoder finishes parsing all of the frames, basic information about the video file is outputted to the console.
 
-If an output file was specified, it can be converted back into a video using ffmpeg with the following command:
+If an output video file was specified, it can be converted back into a video using ffmpeg with the following command:
 
 ```sh
 # RESOLUTION is the original video's resolution (such as 1920x1080)
@@ -50,17 +69,28 @@ If an output file was specified, it can be converted back into a video using ffm
 ffmpeg -f rawvideo -s RESOLUTION -pix_fmt yuv420p -framerate FRAMERATE -i output_images -c:v libvpx-vp9 -an out.webm
 ```
 
-The output video `out.webm` can then be opened in a normal video player.
+If an output audio file was specified, it can be converted back into an OGG file using ffmpeg with the following command:
+
+```sh
+# SAMPLE_RATE is the original video's sample rate (such as 44100 or 48000)
+# CHANNELS is the original video's channel count (typically 1 or 2)
+ffmpeg -f s16le -ar SAMPLE_RATE -ac CHANNELS -i output_audio out.ogg
+```
+
+The output video `out.webm` and output audio `out.ogg` can then be opened in a normal video/audio player.
 
 ## External dependencies
 
 This program uses the `godot-cpp` GDExtension bindings which are licensed under the MIT License. The license can be found under the `godot-cpp` submodule or on the [project's repository](https://github.com/godotengine/godot-cpp/tree/godot-4.2.2-stable).
 
-This program depends on the `libwebm` and `libvpx` libraries which are licensed under the BSD-3-Clause License.
+This program depends the following libraries:
 
-Licensing information for `libwebm` can be found on the [project's repository](https://github.com/webmproject/libwebm).
+- `libwebm` (BSD-3-Clause License) ([repository](https://github.com/webmproject/libwebm))
+- `libvpx` (BSD-3-Clause License) ([repository](https://github.com/webmproject/libvpx))
+- `vorbis` (BSD-3-Clause License) ([repository](https://github.com/xiph/vorbis))
+- `opus` (Modified BSD-3-Clause License) ([repository](https://github.com/xiph/opus))
 
-Licensing information for `libvpx` can be found on the [project's repository](https://github.com/webmproject/libvpx).
+The desktop standalone decoder additionally depends on SDL3 (zlib license) ([repository](https://github.com/libsdl-org/SDL))
 
 External libraries are not provided in this repository but should be installed on the system or placed under `thirdparty/include` (headers) and `thirdparty/lib` (shared libraries).
 
