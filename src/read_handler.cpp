@@ -63,10 +63,20 @@ Status ReadHandler::OnTrackEntry(const ElementMetadata &metadata, const TrackEnt
 }
 
 
+bool ReadHandler::videoDecoded() {
+    return wasVideoDecoded;
+}
+
+bool ReadHandler::audioDecoded() {
+    return (!wasVideoDecoded);
+}
+
 Status ReadHandler::HandleBlockBegin(const Block &block) {
     // Wait to decode the next frame
-    if (blockDecoded && !frames_left) {
+    if ((blockDecoded || audioBlockDecoded) && !frames_left) {
+        wasVideoDecoded = blockDecoded;
         blockDecoded = false;
+        audioBlockDecoded = false;
         return Status(Status::kOkPartial);
     }
 
@@ -172,6 +182,7 @@ Status ReadHandler::OnFrame(const FrameMetadata &metadata, Reader *reader, uint6
         }
         delete[] buf;
         
+        audioBlockDecoded = true;
         return Status(Status::kOkCompleted);
     }
     

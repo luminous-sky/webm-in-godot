@@ -42,6 +42,9 @@ class ReadHandler : public Callback {
         
         short getCurTimecode();
         short getNextTimecode();
+
+        bool videoDecoded();
+        bool audioDecoded();
     private:
         // If the scale is 1,000,000 ns, then the timecode is in ms
         short cur_timecode{0};
@@ -56,6 +59,8 @@ class ReadHandler : public Callback {
         unsigned int frames_left{0};
 
         bool blockDecoded{false};
+        bool audioBlockDecoded{false};
+        bool wasVideoDecoded{false};
         Status HandleBlockBegin(const Block &block);
 };
 

@@ -72,15 +72,14 @@ int main(int argc, char **argv) {
             }
         }
 
-        if (pcmAudio && count == 0) {
+        if (pcmAudio) {
             if (!callback.audioDecoder || !(callback.audioDecoder -> isInitialized)) {
                 cout << "Failed to decode the audio's encoded data.\n";
-                count++;
             }
         }
 
         // Save first 64 frames
-        if (yuvImages && count < 64 && callback.decoder && callback.decoder -> isInitialized) {
+        if (yuvImages && callback.videoDecoded() && count < 64 && callback.decoder && callback.decoder -> isInitialized) {
             DecodeHandlerVpx *decoderVpx = (DecodeHandlerVpx *) callback.decoder;
             decoderVpx -> dequeueNextFrame();
             
@@ -93,9 +92,10 @@ int main(int argc, char **argv) {
         }
 
         // Save all audio
-        if (pcmAudio && callback.audioDecoder && callback.audioDecoder -> isInitialized) {
+        if (pcmAudio && callback.audioDecoded() && callback.audioDecoder && callback.audioDecoder -> isInitialized) {
             AudioDecodeHandler *audioDecoder = callback.audioDecoder;
-            fwrite(audioDecoder -> getPcmData(), audioDecoder -> getPcmDataLen(), 1, pcmAudio);
+            cout << audioDecoder -> getPcmDataLen() << "\n";
+            fwrite(audioDecoder -> getPcmData(), (audioDecoder -> getPcmDataLen()) * sizeof(short), 1, pcmAudio);
         }
     } while (status.ok() && !status.completed_ok());
 
