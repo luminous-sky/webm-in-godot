@@ -94,7 +94,6 @@ int main(int argc, char **argv) {
         // Save all audio
         if (pcmAudio && callback.audioDecoded() && callback.audioDecoder && callback.audioDecoder -> isInitialized) {
             AudioDecodeHandler *audioDecoder = callback.audioDecoder;
-            cout << audioDecoder -> getPcmDataLen() << "\n";
             fwrite(audioDecoder -> getPcmData(), (audioDecoder -> getPcmDataLen()) * sizeof(short), 1, pcmAudio);
         }
     } while (status.ok() && !status.completed_ok());
